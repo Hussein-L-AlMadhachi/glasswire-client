@@ -4,13 +4,13 @@ A zero-boilerplate RPC (Remote Procedure Call) Fullstack library for Express.js 
 
 ## Features
 
-- 🏆 **Fullstack**: both server-side and client-side libraries
-- 🚀 **Zero Boilerplate**: Call server functions directly without writing fetch code
-- 🔒 **Built-in Authentication**: Cookie-based auth with customizable validators
-- 📡 **Auto-Discovery**: Client automatically discovers available server functions
-- 🎯 **Type-Safe**: Full TypeScript support
-- 🪶 **Lightweight**: No dependencies except Express
-- 🔄 **Promise-Based**: Works seamlessly with async/await
+- **Fullstack**: both server-side and client-side libraries
+- **Zero Boilerplate**: Call server functions directly without writing fetch code
+- **Built-in Authentication**: Cookie-based auth with customizable validators
+- **Easy Integration**: Register function names locally and call them as methods
+- **Type-Safe**: Full TypeScript support
+- **Lightweight**: No dependencies except Express
+- **Promise-Based**: Works seamlessly with async/await
 
 ## Table of Content
 
@@ -32,8 +32,8 @@ A zero-boilerplate RPC (Remote Procedure Call) Fullstack library for Express.js 
       - [`RPC.add(functionHandler)`](#rpcaddfunctionhandler)
       - [`RPC.dump()`](#rpcdump)
     - [Client API](#client-api)
-      - [`new RPC(url)`](#new-rpcurl)
-      - [`await rpc.load()`](#await-rpcload)
+      - [`new RPC(url | config)`](#new-rpcurl--config)
+      - [`rpc.load(...methods)`](#rpcloadmethods)
       - [`await rpc.call(name, params)`](#await-rpccallname-params)
   - [Endpoints](#endpoints)
   - [Error Handling](#error-handling)
@@ -306,7 +306,7 @@ console.log(functions); // ['getUser', 'calculateSum', ...]
 
 [Go Back](#table-of-content)
 
-#### `new RPC(url)`
+#### `new RPC(url | config)`
 
 [Go Back](#table-of-content)
 
@@ -314,15 +314,19 @@ Creates a new RPC client instance.
 
 **Parameters:**
 
-- `url` (string): Base URL of the RPC endpoint (e.g., `/api/public`)
+- `url` (string | RPCConfig): Base URL of the RPC endpoint (e.g., `/api/public`), or a configuration object `{ url: string }`.
 
-#### `await rpc.load()`
+#### `rpc.load(...methods)`
 
 [Go Back](#table-of-content)
 
-Discovers and loads all available RPC functions from the server. Must be called before using any remote functions.
+Registers the provided function names locally so they can be called as methods on the RPC instance.
 
-**Returns:** `Promise<void>`
+**Parameters:**
+
+- `methods` (...string[]): One or more function names to register.
+
+**Returns:** `void`
 
 #### `await rpc.call(name, params)`
 
@@ -427,7 +431,7 @@ export interface PublicAPI {
   calculateSum(a: number, b: number): Promise<number>;
 }
 
-export const public_api = new RPC('/api/public') as PublicAPI;
+export const public_api = new RPC('/api/public') as RPC & PublicAPI;
 public_api.load("getUser", "calculateSum");
 
 // Now you get full type safety!
