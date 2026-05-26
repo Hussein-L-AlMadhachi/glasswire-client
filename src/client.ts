@@ -2,10 +2,12 @@ interface RPCResponse<T = any> {
     success: boolean;
     data?: T;
     error?: string;
+    code?: number;
+    noResponse?: boolean;
 }
 
 // used for protocol version compatibility for future changes in RPC protocol
-const api_version = 1
+const api_version = 2
 
 export interface RPCConfig {
     url: string;
@@ -14,7 +16,8 @@ export interface RPCConfig {
 export class RPC {
     public url: string;
 
-    // Index signature to allow dynamic method names
+    private auth_callback = async () => { }
+
     [key: string]: any;
 
     constructor(url: string | RPCConfig) {
@@ -43,13 +46,34 @@ export class RPC {
             throw new Error(`RPC Network Error while calling ${name} from ${this.url}: ${e}`);
         }
 
-        const data: RPCResponse<T> = await response.json();
+        let data: RPCResponse<T> | { error: string } | null = null;
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+            try {
+                data = await response.json();
+            } catch (e) {
+                // ignore invalid json
+            }
+        }
 
-        if (!data.success) {
+        if (!response.ok) {
+            if (response.status === 403) {
+                await this.auth_callback();
+            }
+            
+            const errorMsg = data?.error ? data.error : `${response.status} ${response.statusText}`;
+            throw new Error(`RPC function error from backend: ${name}()\t ${errorMsg}`);
+        }
+
+        if (!data) {
+            throw new Error(`RPC function error from backend: ${name}()\t No JSON response`);
+        }
+
+        if ('success' in data && !data.success) {
             throw new Error(`RPC function error from backend: ${name}()\t ${data.error?.toString()}`);
         }
 
-        return data.data as T;
+        return (data as RPCResponse<T>).data as T;
     }
 }
 
